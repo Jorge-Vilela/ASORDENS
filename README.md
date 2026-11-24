@@ -1,262 +1,190 @@
 # AS ORDENS 🛠️
 
-API REST desenvolvida em Java com Spring Boot para o gerenciamento de ordens de serviço, atendimento de chamados técnicos, equipes, categorias e relatórios gerenciais.
+Sistema de gerenciamento de chamados e ordens de serviço com interface web e API REST. Projeto acadêmico de Back-End Frameworks da UNINASSAU.
 
-Projeto acadêmico da disciplina de **Back-End Frameworks** — Centro Universitário Maurício de Nassau (UNINASSAU).
+## Funcionalidades
 
----
+- Autenticação JWT e perfis de administrador, agente e usuário.
+- Abertura e acompanhamento de chamados, mensagens, anexos e avaliações.
+- Gestão de usuários, equipes e categorias com SLA, relatórios e configurações.
 
-## 👥 Integrantes
+## Tecnologias e estrutura
 
-- **Jorge Vilela**
-- **André Gomes Moura**
-- **Lucas Matheus Pereira da Silva**
-- **Bernardo Augusto Franco**
-- **Kauã Nyllo**
+O front-end usa Vue 3, Vue Router, Vite e Axios. O back-end usa Java 17, Spring Boot, Spring Security, Spring Data JPA e Maven. O banco é PostgreSQL; os testes utilizam H2.
 
----
-
-## 🎯 Funcionalidades
-
-- **Autenticação e autorização:** login via JWT (Bearer Token) com controle de acesso por perfis (`ADMIN`, `AGENTE` e `USER`) e senhas criptografadas com BCrypt.
-- **Gestão de chamados:** abertura, listagem paginada e filtrada (por status, prioridade, categoria e texto), assunção de atendimento (`puxar`), interações/mensagens, anexos, resolução e avaliação do atendimento.
-- **Equipes e categorias:** cadastro e manutenção de equipes técnicas e de categorias de atendimento com SLA (em horas).
-- **Usuários e configurações:** gerenciamento de usuários e preferências do sistema.
-- **Relatórios:** consulta de indicadores gerenciais de chamados.
-- **Tratamento global de erros:** respostas JSON padronizadas para 400, 401, 403, 404, 409 e 500.
-- **Monitoramento:** health check via Spring Boot Actuator.
-
----
-
-## 🚀 Tecnologias
-
-- **Java 17+** e **Spring Boot** (Web MVC, Data JPA, Validation, Security, Actuator)
-- **PostgreSQL** (produção/Docker) e **H2** (testes)
-- **JWT (`jjwt`)** — autenticação stateless
-- **Springdoc OpenAPI / Swagger UI** — documentação interativa
-- **JUnit 5 e Mockito** — testes unitários e de integração (MockMvc)
-- **Lombok** e **Maven**
-- **Docker e Docker Compose**
-
----
-
-## 🏗️ Arquitetura
-
-A aplicação segue a arquitetura em camadas, organizada em pacotes por camada:
-
-```
-Controller → Service → Repository → Spring Data JPA → PostgreSQL
+```text
+asOrdensCompleto/
+├── frontend/             # Interface Vue
+├── backend/              # API Spring Boot e Maven Wrapper
+│   └── migration/        # Migração do banco legado
+└── docker-compose.yml    # Front-end, API e PostgreSQL
 ```
 
-```
-br.edu.nassau.asordens
-├── controller   # endpoints REST (sem regra de negócio)
-├── service      # regras de negócio e transações
-├── repository   # acesso a dados (Spring Data JPA)
-├── model        # entidades JPA e enums
-├── dto          # DTOs de entrada e saída
-├── exception    # exceções de domínio e GlobalExceptionHandler
-└── seguranca    # SecurityConfig, filtro JWT, JwtService
-```
+## Pré-requisitos
 
----
+- Docker e Docker Compose para executar os serviços em containers ou apenas o banco.
+- Para o front-end local: Node.js **^22.18.0 ou >=24.12.0** e npm.
+- Para o back-end local: Java 17 ou superior e PostgreSQL. O Maven Wrapper incluído dispensa instalar o Maven.
 
-## 🗄️ Modelagem de entidades e relacionamentos
+Os comandos partem da raiz do projeto, salvo indicação contrária. Para parar um processo no terminal, use Ctrl+C.
 
-| Entidade | Descrição | Relacionamentos |
-| :--- | :--- | :--- |
-| **Usuario** | Solicitantes, agentes e administradores (`id`, `nome`, `email`, `senha`, `perfil`, `ativo`) | `N:1` com `Equipe` |
-| **Equipe** | Grupos de atendimento técnico (`id`, `nome`, `descricao`, `ativo`) | `1:N` com `Usuario` e `Chamado` |
-| **Categoria** | Classificação dos chamados e SLA (`id`, `nome`, `horas`) | `1:N` com `Chamado` |
-| **Chamado** | Entidade central (`id`, `titulo`, `descricao`, `status`, `prioridade`, `dataAbertura`, `atualizadoEm`, `resolvidoEm`) | `N:1` com `Usuario` (solicitante e agente), `Categoria` e `Equipe`; `1:N` bidirecional com `InteracaoChamado` e `AnexoChamado`; `1:1` bidirecional com `AvaliacaoChamado` |
-| **InteracaoChamado** | Histórico de mensagens do chamado (`id`, `texto`, `enviadoEm`, `chamado`, `autor`) | `N:1` com `Chamado` e `Usuario` |
-| **AnexoChamado** | Arquivos vinculados ao chamado (`id`, `nome`, `tipo`, `tamanho`, `url`, `chamado`) | `N:1` com `Chamado` |
-| **AvaliacaoChamado** | Nota e feedback após a resolução (`id`, `nota`, `comentario`, `dataAvaliacao`, `chamado`) | `1:1` com `Chamado` |
-| **Configuracao** | Parâmetros e preferências operacionais da plataforma | — |
+## Executar tudo com Docker
 
-**Enums:** `Perfil`, `StatusChamado`, `PrioridadeChamado`.
-
----
-
-## 📋 Pré-requisitos
-
-- [Docker](https://www.docker.com/) e [Docker Compose](https://docs.docker.com/compose/) **(recomendado)**
-- **ou** [Java 17+](https://adoptium.net/) e [PostgreSQL](https://www.postgresql.org/) instalados localmente.
-
----
-
-## ⚙️ Variáveis de ambiente
-
-Configure as variáveis abaixo no ambiente ou em um arquivo `.env` (**não versione valores reais**):
-
-| Variável | Descrição | Exemplo |
-| :--- | :--- | :--- |
-| `SPRING_DATASOURCE_URL` | URL JDBC do PostgreSQL | `jdbc:postgresql://localhost:5432/chamados_db` |
-| `SPRING_DATASOURCE_USERNAME` | Usuário do banco | `seu_usuario` |
-| `SPRING_DATASOURCE_PASSWORD` | Senha do banco | `sua_senha` |
-| `JWT_SECRET` | Chave usada na assinatura dos tokens JWT | `sua_chave_secreta_jwt_aqui` |
-
----
-
-## 🐳 Como executar com Docker (recomendado)
-
-Na raiz do projeto (onde está o `docker-compose.yml`):
+Com o Docker em execução, na raiz:
 
 ```bash
-docker-compose up -d --build
-```
-
-A API ficará disponível em `http://localhost:8080`.
-
-Para encerrar os containers:
-
-```bash
-docker-compose down
-```
-
----
-
-## 💻 Como executar localmente (sem Docker)
-
-1. Garanta que o PostgreSQL está rodando na porta `5432` com o banco `chamados_db` criado.
-2. Defina as variáveis de ambiente da seção anterior.
-3. Na pasta `backend/`, execute com o Maven Wrapper:
-
-**Linux/macOS**
-
-```bash
-./mvnw spring-boot:run
-```
-
-**Windows**
-
-```bat
-mvnw.cmd spring-boot:run
-```
-
----
-
-## 🧪 Como executar os testes
-
-Na pasta `backend/`:
-
-**Linux/macOS**
-
-```bash
-./mvnw test
-```
-
-**Windows**
-
-```bat
-mvnw.cmd test
-```
-
----
-
-## 🔑 Usuários para teste (seed inicial)
-
-Na inicialização (`DataLoader`), os usuários abaixo são criados automaticamente caso o banco esteja vazio:
-
-| Perfil | E-mail | Senha |
-| :--- | :--- | :--- |
-| `ADMIN` | `admin@asordens.com` | `Admin123` |
-| `AGENTE` | `agente@asordens.com` | `Agente123` |
-
-> Credenciais de **demonstração**, usadas apenas para testes locais.
-
-Para acessar endpoints protegidos, faça login e envie o token no cabeçalho:
-
-```
-Authorization: Bearer <seu_token_jwt>
-```
-
----
-
-## 📖 Documentação da API (Swagger / OpenAPI)
-
-Com a aplicação em execução:
-
-- **Swagger UI:** http://localhost:8080/swagger-ui/index.html
-- **OpenAPI JSON:** http://localhost:8080/v3/api-docs
-
----
-
-## 🔌 Principais endpoints
-
-### Autenticação e monitoramento (públicos)
-
-| Método | Rota | Descrição |
-| :--- | :--- | :--- |
-| `POST` | `/api/auth/login` | Autentica o usuário e retorna o token JWT |
-| `GET` | `/actuator/health` | Status de saúde da aplicação e do banco |
-
-### Chamados (protegidos)
-
-| Método | Rota | Descrição |
-| :--- | :--- | :--- |
-| `GET` | `/api/chamados` | Lista com paginação, ordenação e filtros (`status`, `prioridade`, `categoriaId`, `busca`) |
-| `GET` | `/api/chamados/{id}` | Detalhes de um chamado |
-| `POST` | `/api/chamados` | Cria um chamado |
-| `PATCH` | `/api/chamados/{id}/assumir` | Atribui o chamado ao agente autenticado e muda o status para `EM_ANDAMENTO` |
-| `POST` | `/api/chamados/{id}/interacoes` | Adiciona uma interação/mensagem |
-| `PATCH` | `/api/chamados/{id}/finalizar` | Marca o chamado como `RESOLVIDO` |
-| `POST` | `/api/chamados/{id}/avaliacao` | Registra a avaliação do atendimento |
-| `DELETE` | `/api/chamados/{id}` | Remove um chamado (**somente `ADMIN`**) |
-
-### Demais recursos (protegidos)
-
-| Método | Rota | Descrição |
-| :--- | :--- | :--- |
-| `GET/POST/PUT/DELETE` | `/api/usuarios` | Gerenciamento de usuários |
-| `GET/POST/PUT/DELETE` | `/api/equipes` | Gerenciamento de equipes técnicas |
-| `GET/POST/PUT/DELETE` | `/api/categorias` | Gerenciamento de categorias e SLA |
-| `GET` | `/api/relatorios/chamados` | Dados consolidados para relatórios |
-| `GET/PUT` | `/api/configuracoes` | Consulta e atualização das configurações |
-
----
-
-## 🚨 Padrão de erros
-
-Todas as falhas retornam JSON no formato:
-
-```json
-{
-  "timestamp": "2026-11-16T12:00:00",
-  "status": 404,
-  "erro": "Chamado não encontrado",
-  "detalhes": null
-}
-```
-
-| Status | Situação |
-| :--- | :--- |
-| `400` | Dados inválidos (Bean Validation) |
-| `401` | Credenciais inválidas ou token ausente |
-| `403` | Perfil sem permissão |
-| `404` | Recurso inexistente |
-| `409` | Conflito de regra de negócio |
-| `500` | Erro interno inesperado |
-
----
-
-## 📄 Licença
-
-Projeto acadêmico desenvolvido para a disciplina de Back-End Frameworks — Centro Universitário Maurício de Nassau (UNINASSAU).
-
-
-## Interface web e banco local
-
-Para executar o projeto, instale e inicie o Docker Desktop e execute na raiz:
-
-```sh
 docker compose up -d --build
 ```
 
-Acesse `http://localhost:5173`. A API fica em `http://localhost:8080` e a documentação em `http://localhost:8080/swagger-ui/index.html`. O front usa o proxy do Vite; `VITE_API_URL` pode ser definido para usar outra API.
+| Serviço | Endereço |
+| --- | --- |
+| Interface | http://localhost:5173 |
+| API | http://localhost:8080 |
+| Swagger | http://localhost:8080/swagger-ui/index.html |
+| Health check | http://localhost:8080/actuator/health |
 
-Em um banco novo, o carregamento inicial cria os usuários `admin@asordens.com` / `Admin123` e `agente@asordens.com` / `Agente123`. Troque as senhas de demonstração antes de usar o sistema com dados reais.
+Para acompanhar os logs ou parar os serviços:
 
-O banco anterior a esta integração foi salvo em `asordens-antes-integracao.dump` antes da migração. O arquivo é local e está ignorado pelo Git. O script em `backend/migration/migrar-legado.sql` registra a migração específica do esquema antigo. Os nomes de solicitantes e agentes históricos foram associados a contas inativas, sem senha de acesso; categorias históricas ausentes receberam SLA inicial de 24 horas e devem ser revisadas em Categorias.
+```bash
+docker compose logs -f
+docker compose stop
+```
 
-Para encerrar os serviços, execute `docker compose stop`. Não remova volumes do Docker sem antes confirmar que possui um backup atualizado.
+O banco usa um volume persistente. Evite removê-lo sem um backup atualizado. A porta da interface pode ser alterada pela variável `FRONTEND_PORT`.
+
+## Executar o front-end sozinho
+
+Na raiz do projeto:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Acesse o endereço informado pelo Vite, normalmente **http://localhost:5173**. A interface inicia sem o back-end, mas login e recursos que dependem da API precisam de uma API disponível.
+
+Por padrão, as requisições para `/api` passam pelo proxy do Vite para `http://localhost:8080`. Para apontar o proxy para outro servidor, defina `API_PROXY_TARGET` antes de iniciar o Vite. Também é possível definir `VITE_API_URL` como URL base completa da API, por exemplo `http://localhost:8080/api`; nesse caso, confira a configuração de CORS do servidor de destino.
+
+Para gerar e visualizar a versão de produção:
+
+```bash
+npm run build
+npm run preview
+```
+
+## Executar o back-end sozinho
+
+O back-end pode ser executado sem o front-end, mas precisa de um PostgreSQL acessível e da variável `JWT_SECRET`.
+
+### 1. Prepare o banco
+
+**Opção A — somente o banco no Docker:** na raiz, execute:
+
+```bash
+docker compose up -d db
+```
+
+Por padrão, isso disponibiliza o banco `chamados_db` em `localhost:5432`, com usuário `postgres` e senha `2030` em um volume novo. Se o volume já existir, as credenciais previamente inicializadas permanecem em uso.
+
+**Opção B — PostgreSQL local:** crie um banco chamado `chamados_db` e ajuste usuário, senha e URL conforme seu ambiente. Os valores padrão da aplicação são os mesmos da opção A.
+
+### 2. Configure e inicie a API
+
+Defina uma chave JWT local de pelo menos 32 bytes e execute o Maven Wrapper. Os exemplos mostram como sobrescrever os dados do banco; ajuste-os se necessário. As variáveis valem para a sessão atual do terminal.
+
+**Windows PowerShell:**
+
+```powershell
+cd backend
+$env:JWT_SECRET = "chave-local-de-demonstracao-com-mais-de-32-bytes"
+$env:SPRING_DATASOURCE_URL = "jdbc:postgresql://localhost:5432/chamados_db"
+$env:SPRING_DATASOURCE_USERNAME = "postgres"
+$env:SPRING_DATASOURCE_PASSWORD = "2030"
+.\mvnw.cmd spring-boot:run
+```
+
+**Linux/macOS:**
+
+```bash
+cd backend
+export JWT_SECRET='chave-local-de-demonstracao-com-mais-de-32-bytes'
+export SPRING_DATASOURCE_URL='jdbc:postgresql://localhost:5432/chamados_db'
+export SPRING_DATASOURCE_USERNAME='postgres'
+export SPRING_DATASOURCE_PASSWORD='2030'
+./mvnw spring-boot:run
+```
+
+A API estará em **http://localhost:8080**. Acesse o [Swagger](http://localhost:8080/swagger-ui/index.html) ou o [health check](http://localhost:8080/actuator/health). Para usar front e back localmente, mantenha cada um aberto em um terminal separado.
+
+### Variáveis de ambiente
+
+| Variável | Uso | Padrão local |
+| --- | --- | --- |
+| `JWT_SECRET` | Chave de assinatura dos tokens; obrigatória para a API local | Sem padrão local |
+| `SPRING_DATASOURCE_URL` | URL JDBC do PostgreSQL | `jdbc:postgresql://localhost:5432/chamados_db` |
+| `SPRING_DATASOURCE_USERNAME` | Usuário do banco | `postgres` |
+| `SPRING_DATASOURCE_PASSWORD` | Senha do banco | `2030` |
+| `API_PROXY_TARGET` | Destino do proxy do Vite | `http://localhost:8080` localmente |
+| `VITE_API_URL` | URL base do cliente HTTP do front-end | `/api` |
+| `POSTGRES_PASSWORD` | Senha inicial do PostgreSQL no Compose | `2030` |
+| `FRONTEND_PORT` | Porta publicada pelo Compose para o front-end | `5173` |
+
+No Compose, `JWT_SECRET` também tem um valor de demonstração. Use uma chave própria e credenciais adequadas fora do ambiente local; não versione segredos reais. Variáveis em um arquivo `.env` na raiz são lidas pelo Compose, mas não são carregadas automaticamente pelo comando local do Spring Boot.
+
+## Acesso inicial
+
+Quando não há usuários cadastrados, a inicialização cria estas contas de demonstração:
+
+| Perfil | E-mail | Senha |
+| --- | --- | --- |
+| Administrador | `admin@asordens.com` | `Admin123` |
+| Agente | `agente@asordens.com` | `Agente123` |
+
+Troque as senhas antes de usar dados reais. Se já houver usuários no banco, as contas acima não são recriadas automaticamente. A inicialização também cria uma equipe e categorias de exemplo quando as respectivas tabelas estão vazias.
+
+## API
+
+A documentação interativa está em [Swagger UI](http://localhost:8080/swagger-ui/index.html), com o documento OpenAPI em `http://localhost:8080/v3/api-docs`. Entre as rotas estão:
+
+| Método | Rota | Finalidade |
+| --- | --- | --- |
+| `POST` | `/api/auth/login` | Autenticação e obtenção de token |
+| `POST` | `/api/auth/register` | Cadastro de usuário |
+| `GET`, `POST` | `/api/chamados` | Consulta e abertura de chamados |
+| `PATCH` | `/api/chamados/{id}/assumir` | Assumir atendimento |
+| `PATCH` | `/api/chamados/{id}/finalizar` | Finalizar atendimento |
+| `POST` | `/api/chamados/{id}/interacoes` | Adicionar interação |
+| `POST` | `/api/chamados/{id}/avaliacao` | Avaliar atendimento |
+| `GET` | `/api/relatorios/chamados` | Consultar relatório |
+
+Para rotas protegidas, envie `Authorization: Bearer <token>`; as permissões dependem do perfil do usuário.
+
+## Testes do back-end
+
+Na pasta `backend/`, execute:
+
+```powershell
+# Windows
+.\mvnw.cmd test
+```
+
+```bash
+# Linux/macOS
+./mvnw test
+```
+
+Os testes usam H2 em memória conforme a configuração de teste do projeto.
+
+## Banco legado
+
+O script `backend/migration/migrar-legado.sql` registra a migração específica do esquema antigo. Nomes históricos de solicitantes e agentes foram associados a contas inativas sem senha de acesso; categorias históricas ausentes receberam SLA inicial de 24 horas, que deve ser revisado. O backup local `asordens-antes-integracao.dump`, quando presente, é ignorado pelo Git.
+
+## Integrantes
+
+- Jorge Vilela
+- André Gomes Moura
+- Lucas Matheus Pereira da Silva
+- Bernardo Augusto Franco
+- Kauã Nyllo
+
