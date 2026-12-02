@@ -36,6 +36,8 @@ Com o Docker em execução, na raiz:
 docker compose up -d --build
 ```
 
+O Compose também inicia a API mobile e seu MySQL. Para subir apenas essa parte, execute `docker compose up -d --build backend-mobile`. A API mobile fica disponível em `http://localhost:8081`. O MySQL e os anexos usam volumes persistentes. Para alterar as credenciais locais do MySQL e a chave JWT mobile, defina `MYSQL_MOBILE_PASSWORD`, `MYSQL_MOBILE_ROOT_PASSWORD` e `MOBILE_JWT_SECRET` no `.env` da raiz antes da primeira execução.
+
 | Serviço | Endereço |
 | --- | --- |
 | Interface | http://localhost:5173 |

@@ -2,7 +2,7 @@
 import { Capacitor } from '@capacitor/core'
 
 const API_URL = Capacitor.isNativePlatform()
-  ? 'http://127.0.0.1:8080'
+  ? (import.meta.env.VITE_MOBILE_API_URL || 'http://127.0.0.1:8081').replace(/\/+$/, '')
   : ''
 
 export async function login(email, senha) {

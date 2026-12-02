@@ -43,5 +43,38 @@ services:
       backend:
         condition: service_healthy
 
+  mysql-mobile:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: chamados_mobile
+      MYSQL_USER: chamados_mobile
+      MYSQL_PASSWORD: ${MYSQL_MOBILE_PASSWORD:-chamados-mobile-local}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_MOBILE_ROOT_PASSWORD:-mysql-root-local}
+    healthcheck:
+      test: ["CMD-SHELL", "mysql --protocol=TCP -h 127.0.0.1 -u\"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\" \"$$MYSQL_DATABASE\" -e 'SELECT 1' >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    volumes:
+      - mysql-mobile-data:/var/lib/mysql
+
+  backend-mobile:
+    build: ./backend-mobile
+    depends_on:
+      mysql-mobile:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql-mobile:3306/chamados_mobile?sslMode=DISABLED&allowPublicKeyRetrieval=true&connectionTimeZone=America/Sao_Paulo"
+      DB_USERNAME: chamados_mobile
+      DB_PASSWORD: ${MYSQL_MOBILE_PASSWORD:-chamados-mobile-local}
+      JWT_SECRET: ${MOBILE_JWT_SECRET:-chave-local-mobile-troque-antes-de-publicar}
+    ports:
+      - "8081:8080"
+    volumes:
+      - mobile-anexos:/app/uploads/anexos
+
 volumes:
   pgdata:
+  mysql-mobile-data:
+  mobile-anexos:

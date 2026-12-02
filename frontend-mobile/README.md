@@ -139,7 +139,9 @@ Executar o front-end
 
 npm run dev
 
-Para utilizar as funcionalidades integradas, o back-end deverá estar disponível na porta 8080. Durante o desenvolvimento, a comunicação com a API é realizada pelo proxy do Vite.
+No Docker Compose da raiz, a API mobile está disponível na porta 8081. No navegador, o Vite encaminha `/api` para `http://127.0.0.1:8081`. Se executar o backend mobile diretamente na porta 8080, defina `MOBILE_API_PROXY_TARGET=http://127.0.0.1:8080` em `frontend-mobile/.env.local`.
+
+Para testar no celular na mesma rede Wi-Fi, defina `VITE_MOBILE_API_URL` em `frontend-mobile/.env.local` com o IP do computador que executa o Docker, por exemplo `VITE_MOBILE_API_URL=http://192.168.1.10:8081`. Depois, na pasta `frontend-mobile`, execute `npm run build` e `npx cap sync android` para aplicar o endereço ao aplicativo.
 
 📱 Compilação Android
 
