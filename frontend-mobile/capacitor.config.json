@@ -1,0 +1,8 @@
+{
+  "appId": "com.asordens.app",
+  "appName": "Às Ordens",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": true
+  }
+}
