@@ -1,0 +1,312 @@
+
+.detalhes-page {
+  min-height: 100dvh;
+  background: var(--azul-escuro);
+  color: var(--branco);
+}
+
+.detalhes-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--azul-royal);
+  padding: 22px 20px;
+  padding-top: calc(22px + env(safe-area-inset-top));
+}
+
+.detalhes-header h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.detalhes-header button {
+  position: absolute;
+  left: 20px;
+  background: transparent;
+  border: none;
+  color: white;
+  font-size: 28px;
+  cursor: pointer;
+}
+
+.detalhes-container {
+  max-width: 480px;
+  margin: auto;
+  padding: 24px 20px;
+  padding-bottom: calc(30px + env(safe-area-inset-bottom));
+}
+
+.detalhes-container h2 {
+  margin: 0 0 8px;
+  font-size: 26px;
+}
+
+.detalhes-subtitulo {
+  color: #aab7cc;
+  font-size: 14px;
+  line-height: 1.5;
+  margin-bottom: 24px;
+}
+
+.detalhes-card {
+  background: var(--azul-card);
+  border: 1px solid #293953;
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+
+.detalhes-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+#detalhesCategoria {
+  color: #aab7cc;
+  font-size: 13px;
+}
+
+.detalhes-card h3 {
+  margin: 16px 0;
+  font-size: 20px;
+}
+
+.detalhes-card h4 {
+  font-size: 15px;
+  margin: 22px 0 10px;
+}
+
+.detalhes-informacoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  border-top: 1px solid #35445e;
+  border-bottom: 1px solid #35445e;
+  padding: 18px 0;
+}
+
+.detalhes-informacoes div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detalhes-informacoes span {
+  color: #aab7cc;
+  font-size: 12px;
+}
+
+.detalhes-informacoes strong {
+  font-size: 14px;
+}
+
+#detalhesDescricao {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #c5cede;
+  white-space: pre-wrap;
+}
+
+#detalhesId {
+  color: #aab7cc;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+#detalhesFotos,
+#detalhesHistorico {
+  padding: 20px 10px;
+  border: 1px dashed #465676;
+  border-radius: 10px;
+  color: #aab7cc;
+  text-align: center;
+  font-size: 13px;
+}
+
+#voltarLista {
+  width: 100%;
+  padding: 17px;
+  margin-top: 8px;
+  background: var(--dourado);
+  color: var(--azul-escuro);
+  border: none;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+}
+ 
+/* Cabeçalho das seções */
+
+.detalhes-secao-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+#quantidadeFotos {
+  color: #aab7cc;
+  font-size: 12px;
+}
+
+/* Fotos anexadas */
+
+#detalhesFotos.fotos-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0;
+  border: none;
+}
+
+.anexo-item {
+  min-width: 0;
+}
+
+.anexo-botao {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  background: var(--azul-escuro);
+  border: 1px solid #465676;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.anexo-botao img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.anexo-nome {
+  margin: 8px 0;
+  color: #aab7cc;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.anexo-erro {
+  padding: 20px 5px;
+  color: #f87171;
+  font-size: 12px;
+}
+
+/* Visualização ampliada */
+
+.modal-foto {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 92%;
+  max-width: 700px;
+  max-height: 90dvh;
+  margin: auto;
+  padding: 45px 12px 15px;
+  border: 1px solid #465676;
+  border-radius: 14px;
+  background: var(--azul-escuro);
+  color: var(--branco);
+}
+
+.modal-foto::backdrop {
+  background: rgba(0, 0, 0, 0.85);
+}
+
+#fecharFoto {
+  position: absolute;
+  top: 5px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  color: white;
+  font-size: 32px;
+  cursor: pointer;
+}
+
+#fotoAmpliada {
+  display: block;
+  width: 100%;
+  max-height: 70dvh;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+#nomeFotoAmpliada {
+  text-align: center;
+  color: #aab7cc;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* Histórico de atendimento */
+
+#detalhesHistorico.historico-lista {
+  padding: 8px 0;
+  border: none;
+  text-align: left;
+}
+
+.historico-item {
+  position: relative;
+  padding: 0 0 25px 20px;
+  margin-left: 6px;
+  border-left: 2px solid #465676;
+}
+
+.historico-item::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--dourado);
+}
+
+.historico-item:last-child {
+  padding-bottom: 0;
+  border-left-color: transparent;
+}
+
+.historico-item strong {
+  display: block;
+  color: var(--branco);
+  font-size: 15px;
+}
+
+.historico-data {
+  display: block;
+  margin-top: 6px;
+  color: #aab7cc;
+  font-size: 11px;
+}
+
+.historico-item p {
+  color: #c5cede;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.historico-alteracao {
+  display: inline-block;
+  padding: 6px 9px;
+  background: var(--azul-escuro);
+  border-radius: 6px;
+  color: var(--dourado);
+  font-size: 11px;
+}

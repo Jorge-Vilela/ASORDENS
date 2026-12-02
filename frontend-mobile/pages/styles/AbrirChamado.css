@@ -1,0 +1,229 @@
+
+.chamado-page {
+  min-height: 100dvh;
+  background: var(--azul-escuro);
+  color: var(--branco);
+}
+
+.chamado-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--azul-royal);
+  padding: 22px 20px;
+  padding-top: calc(22px + env(safe-area-inset-top));
+}
+
+.chamado-header h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.chamado-header button {
+  position: absolute;
+  left: 20px;
+  background: transparent;
+  color: var(--branco);
+  border: none;
+  font-size: 28px;
+  padding: 5px;
+  cursor: pointer;
+}
+
+.chamado-container {
+  max-width: 480px;
+  margin: auto;
+  padding: 24px 20px;
+  padding-bottom: calc(30px + env(safe-area-inset-bottom));
+}
+
+.chamado-container h2 {
+  margin: 0 0 10px;
+  font-size: 26px;
+}
+
+.chamado-subtitulo {
+  color: #aab7cc;
+  font-size: 14px;
+  margin-bottom: 28px;
+}
+
+.chamado-page label {
+  display: block;
+  margin: 20px 0 10px;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.chamado-page input,
+.chamado-page select,
+.chamado-page textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 15px;
+  border: 1px solid #465676;
+  border-radius: 10px;
+  background: var(--azul-card);
+  color: var(--branco);
+  font-size: 16px;
+  outline: none;
+}
+
+.chamado-page input:focus,
+.chamado-page select:focus,
+.chamado-page textarea:focus {
+  border-color: var(--dourado);
+}
+
+.chamado-page input::placeholder,
+.chamado-page textarea::placeholder {
+  color: #a8b1c2;
+}
+
+.chamado-page textarea {
+  resize: vertical;
+  min-height: 130px;
+}
+
+/* Seção de anexos */
+
+.anexos-section {
+  margin-top: 24px;
+}
+
+.anexos-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  font-size: 15px;
+}
+
+.anexos-titulo span {
+  font-size: 12px;
+  color: #aab7cc;
+}
+
+.anexos-acoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.anexos-acoes button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 100px;
+  padding: 16px;
+  border: 1px solid #465676;
+  border-radius: 12px;
+  background: var(--azul-card);
+  color: var(--branco);
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.anexos-acoes button svg {
+  color: var(--dourado);
+}
+
+.anexos-acoes button:active {
+  border-color: var(--dourado);
+  transform: scale(0.97);
+}
+
+.chamado-page input[type="file"] {
+  display: none;
+}
+
+/* Pré-visualização das fotos */
+
+.preview-fotos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.sem-fotos {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 24px 10px;
+  border: 1px dashed #465676;
+  border-radius: 10px;
+  color: #aab7cc;
+  text-align: center;
+  font-size: 13px;
+}
+
+.foto-item {
+  position: relative;
+  aspect-ratio: 1;
+  border: 1px solid #465676;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.foto-item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.remover-foto {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.8);
+  color: white;
+  font-size: 23px;
+  cursor: pointer;
+}
+
+.anexos-info {
+  margin-top: 12px;
+  color: #aab7cc;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Botão de envio */
+
+#enviarChamado {
+  width: 100%;
+  margin-top: 28px;
+  padding: 18px;
+  border: none;
+  border-radius: 10px;
+  background: var(--dourado);
+  color: var(--azul-escuro);
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.chamado-page button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+#mensagemChamado {
+  text-align: center;
+  font-size: 14px;
+  margin-top: 20px;
+  line-height: 1.5;
+}
