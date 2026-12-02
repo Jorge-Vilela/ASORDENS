@@ -1,0 +1,30 @@
+# Gradle e Kotlin
+.gradle/
+.kotlin/
+build/
+**/build/
+bin/
+out/
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+.run/
+
+# Arquivos do sistema
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Configuracoes privadas
+.env
+.env.*
+local.properties
+*.jks
+*.keystore
+
+# Anexos dos chamados
+uploads/
