@@ -36,7 +36,7 @@ export function renderVerChamados(
           <option value="EM_ATENDIMENTO">Em atendimento</option>
           <option value="AGUARDANDO_USUARIO">Aguardando usuário</option>
           <option value="RESOLVIDO">Resolvidos</option>
-          <option value="FECHADO">Fechados</option>
+          <option value="FECHADO">Finalizados</option>
         </select>
 
         <p id="quantidadeChamados"></p>
@@ -52,6 +52,7 @@ export function renderVerChamados(
   `
 
   let chamados = []
+  let carregando = false
 
   const lista = document.querySelector('#listaChamados')
   const pesquisa = document.querySelector('#pesquisarChamado')
@@ -64,7 +65,15 @@ export function renderVerChamados(
     EM_ATENDIMENTO: 'Em atendimento',
     AGUARDANDO_USUARIO: 'Aguardando usuário',
     RESOLVIDO: 'Resolvido',
-    FECHADO: 'Fechado'
+    FECHADO: 'Finalizado'
+  }
+
+  const ordemStatus = {
+    EM_ATENDIMENTO: 0,
+    AGUARDANDO_USUARIO: 0,
+    ABERTO: 1,
+    RESOLVIDO: 2,
+    FECHADO: 3
   }
 
   const prioridadeTexto = {
@@ -85,13 +94,17 @@ export function renderVerChamados(
   function exibirChamados() {
     const termo = pesquisa.value.toLowerCase().trim()
     const status = filtro.value
+    const grupos = {
+      ANDAMENTO: ['EM_ATENDIMENTO', 'AGUARDANDO_USUARIO'],
+      CONCLUIDOS: ['RESOLVIDO', 'FECHADO'],
+    }
 
     const filtrados = chamados.filter(chamado => {
       const correspondePesquisa =
         chamado.titulo.toLowerCase().includes(termo)
 
       const correspondeStatus =
-        !status || chamado.status === status
+        !status || (grupos[status] || [status]).includes(chamado.status)
 
       return correspondePesquisa && correspondeStatus
     })
@@ -181,28 +194,33 @@ export function renderVerChamados(
       })
       }
 
-      async function carregarChamados() {
+  async function carregarChamados(manual = false) {
+    if (carregando) return
+    carregando = true
+    if (manual) {
       botaoAtualizar.disabled = true
       botaoAtualizar.textContent = 'CARREGANDO...'
-
-      quantidade.textContent = ''
-      lista.textContent = 'Carregando chamados...'
-
-      try {
-      chamados = await listarChamados()
-
-      chamados.sort((a, b) =>
-        new Date(b.dataCriacao) - new Date(a.dataCriacao)
+    }
+    try {
+      const atualizados = await listarChamados()
+      if (!lista.isConnected) return
+      atualizados.sort((a, b) => {
+        const diferencaStatus = (ordemStatus[a.status] ?? 4) - (ordemStatus[b.status] ?? 4)
+        return diferencaStatus || new Date(b.dataCriacao) - new Date(a.dataCriacao)
+      })
+      const mudou = atualizados.length !== chamados.length || atualizados.some(
+        (chamado, indice) => chamado.id !== chamados[indice]?.id || chamado.status !== chamados[indice]?.status
       )
-
-      exibirChamados()
+      chamados = atualizados
+      if (manual || mudou) exibirChamados()
 
     } catch (erro) {
-      lista.textContent = erro.message
+      if (manual) lista.textContent = erro.message
 
     } finally {
       botaoAtualizar.disabled = false
       botaoAtualizar.textContent = 'ATUALIZAR CHAMADOS'
+      carregando = false
     }
   }
 
@@ -210,10 +228,18 @@ export function renderVerChamados(
 
   filtro.addEventListener('change', exibirChamados)
 
-  botaoAtualizar.addEventListener('click', carregarChamados)
+  botaoAtualizar.addEventListener('click', () => carregarChamados(true))
 
   document.querySelector('#voltarChamados')
     .addEventListener('click', onVoltar)
 
-  carregarChamados()
+  const atualizacao = setInterval(() => {
+    if (!lista.isConnected) {
+      clearInterval(atualizacao)
+      return
+    }
+    if (!document.hidden) carregarChamados()
+  }, 5000)
+
+  carregarChamados(true)
 }

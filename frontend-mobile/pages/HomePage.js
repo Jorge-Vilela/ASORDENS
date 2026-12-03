@@ -126,8 +126,8 @@ export function renderHomePage(usuario, onLogout, onAbrirChamado, onVerChamados)
         `Olá, ${usuario.nome}!`
 
     const perfis = {
-        FUNCIONARIO: 'Funcionário',
-        TECNICO: 'Técnico',
+        FUNCIONARIO: 'Usuário',
+        TECNICO: 'Agente',
         ADMINISTRADOR: 'Administrador'
     }
 

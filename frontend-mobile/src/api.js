@@ -128,7 +128,7 @@ export async function enviarAnexo(chamadoId, arquivo) {
 }
 
 
-async function consultarApi(caminho) {
+async function consultarApi(caminho, { method = 'GET', body } = {}) {
   const token = sessionStorage.getItem('token')
 
   if (!token) {
@@ -136,11 +136,13 @@ async function consultarApi(caminho) {
   }
 
   const resposta = await fetch(`${API_URL}${caminho}`, {
-    method: 'GET',
+    method,
 
     headers: {
-      'Authorization': `Bearer ${token}`
-    }
+      'Authorization': `Bearer ${token}`,
+      ...(body && { 'Content-Type': 'application/json' })
+    },
+    body
   })
 
   if (resposta.status === 401 || resposta.status === 403) {
@@ -148,10 +150,41 @@ async function consultarApi(caminho) {
   }
 
   if (!resposta.ok) {
-    throw new Error(`Erro na consulta (${resposta.status}).`)
+    throw Object.assign(new Error(`Erro na consulta (${resposta.status}).`), { status: resposta.status })
   }
 
   return resposta
+}
+
+export async function listarCatalogo() {
+  const resposta = await consultarApi('/api/catalogo')
+  return resposta.json()
+}
+
+export async function listarMensagens(chamadoId) {
+  const resposta = await consultarApi(`/api/chamados/${chamadoId}/mensagens`)
+  return resposta.json()
+}
+
+export async function enviarMensagem(chamadoId, texto) {
+  const resposta = await consultarApi(`/api/chamados/${chamadoId}/mensagens`, {
+    method: 'POST',
+    body: JSON.stringify({ texto })
+  })
+  return resposta.json()
+}
+
+export async function consultarSituacao(chamadoId) {
+  const resposta = await consultarApi(`/api/chamados/${chamadoId}/situacao`)
+  return resposta.json()
+}
+
+export async function avaliarChamado(chamadoId, nota, comentario) {
+  const resposta = await consultarApi(`/api/chamados/${chamadoId}/avaliacao`, {
+    method: 'POST',
+    body: JSON.stringify({ nota, comentario })
+  })
+  return resposta.json()
 }
 
 // Listar anexos de um chamado

@@ -1,11 +1,12 @@
 
-import { criarChamado, enviarAnexo } from '../src/api.js'
+import { criarChamado, enviarAnexo, listarCatalogo } from '../src/api.js'
 import './styles/AbrirChamado.css'
 
-export function renderAbrirChamado(onVoltar) {
+export function renderAbrirChamado(onVoltar, onCriado) {
 
   let fotos = []
   let chamadoId = null
+  let chamadoCriado = null
 
   document.querySelector('#app').innerHTML = `
     <main class="chamado-page">
@@ -39,10 +40,11 @@ export function renderAbrirChamado(onVoltar) {
 
           <select id="categoria" required>
             <option value="">Selecione uma categoria</option>
-            <option value="Informática">Informática</option>
-            <option value="Manutenção">Manutenção</option>
-            <option value="Infraestrutura">Infraestrutura</option>
-            <option value="Outros">Outros</option>
+          </select>
+
+          <label for="equipe">Equipe (opcional)</label>
+          <select id="equipe">
+            <option value="">Sem equipe definida</option>
           </select>
 
           <label for="prioridade">Prioridade</label>
@@ -135,6 +137,23 @@ export function renderAbrirChamado(onVoltar) {
   const mensagem = document.querySelector('#mensagemChamado')
   const botao = document.querySelector('#enviarChamado')
   const voltar = document.querySelector('#voltar')
+  const categoria = formulario.querySelector('#categoria')
+  const equipe = formulario.querySelector('#equipe')
+
+  botao.disabled = true
+  mensagem.textContent = 'Carregando categorias e equipes…'
+  listarCatalogo().then((catalogo) => {
+    for (const item of catalogo.categorias) {
+      categoria.add(new Option(item.nome, item.nome))
+    }
+    for (const item of catalogo.equipes) {
+      equipe.add(new Option(item.nome, item.id))
+    }
+    botao.disabled = catalogo.categorias.length === 0
+    mensagem.textContent = botao.disabled ? 'Cadastre uma categoria no painel web.' : ''
+  }).catch(() => {
+    mensagem.textContent = 'Não foi possível carregar as categorias e equipes. Volte e tente novamente.'
+  })
 
   const inputCamera = document.querySelector('#inputCamera')
   const inputGaleria = document.querySelector('#inputGaleria')
@@ -145,7 +164,8 @@ export function renderAbrirChamado(onVoltar) {
 
   const campos = [
     document.querySelector('#titulo'),
-    document.querySelector('#categoria'),
+    categoria,
+    equipe,
     document.querySelector('#prioridade'),
     document.querySelector('#descricao')
   ]
@@ -294,7 +314,8 @@ export function renderAbrirChamado(onVoltar) {
 
     const dados = {
       titulo: document.querySelector('#titulo').value.trim(),
-      categoria: document.querySelector('#categoria').value,
+      categoria: categoria.value,
+      equipeWebId: equipe.value ? Number(equipe.value) : null,
       prioridade: document.querySelector('#prioridade').value,
       descricao: document.querySelector('#descricao').value.trim()
     }
@@ -336,6 +357,7 @@ export function renderAbrirChamado(onVoltar) {
         }
 
         chamadoId = chamado.id
+        chamadoCriado = chamado
       }
 
       // Envia as fotos individualmente
@@ -360,13 +382,8 @@ export function renderAbrirChamado(onVoltar) {
         bloquearEnvio(true)
       }
 
-      mensagem.textContent = 'Chamado aberto com sucesso!'
-      mensagem.style.color = '#4ade80'
-
-      formulario.reset()
       limparFotos()
-
-      chamadoId = null
+      onCriado(chamadoCriado)
 
     } catch (erro) {
 

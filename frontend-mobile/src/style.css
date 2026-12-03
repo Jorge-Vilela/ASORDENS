@@ -32,3 +32,37 @@ button:disabled {
   opacity: 0.6;
   cursor: wait;
 }
+
+.avisos-atendimento {
+  position: fixed;
+  z-index: 10;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: 12px;
+  max-width: 420px;
+  max-height: 50vh;
+  margin-left: auto;
+  overflow-y: auto;
+}
+
+.aviso-atendimento {
+  margin-top: 8px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--dourado);
+  color: var(--azul-escuro);
+  overflow-wrap: anywhere;
+}
+
+.aviso-atendimento p {
+  margin: 6px 0;
+}
+
+.aviso-atendimento button {
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: bold;
+  text-decoration: underline;
+}

@@ -5,6 +5,9 @@ import { renderHomePage } from '../pages/HomePage.js'
 import { renderAbrirChamado } from '../pages/AbrirChamado.js'
 import { renderVerChamados } from '../pages/VerChamados.js'
 import { renderDetalhesChamado } from '../pages/DetalhesChamado.js'
+import { acompanharEntradas } from './notificacoes.js'
+
+let pararNotificacoes
 
 function iniciarApp() {
   const token = sessionStorage.getItem('token')
@@ -13,6 +16,7 @@ function iniciarApp() {
 
   if (token && nome) {
     abrirHome({ nome, tipoUsuario })
+    pararNotificacoes = acompanharEntradas()
   } else {
     abrirLogin()
   }
@@ -25,6 +29,7 @@ function abrirLogin() {
     sessionStorage.setItem('tipoUsuario', dados.tipoUsuario)
 
     abrirHome(dados)
+    pararNotificacoes = acompanharEntradas()
   })
 }
 
@@ -38,9 +43,10 @@ function abrirHome(usuario) {
 }
 
 function abrirTelaChamado(usuario) {
-  renderAbrirChamado(() => {
-    abrirHome(usuario)
-  })
+  renderAbrirChamado(
+    () => abrirHome(usuario),
+    (chamado) => abrirTelaDetalhes(usuario, chamado)
+  )
 }
 
 function abrirTelaVerChamados(usuario, filtro = '') {
@@ -56,9 +62,12 @@ function abrirTelaDetalhes(usuario, chamado, filtro = '') {
     chamado,
     () => abrirTelaVerChamados(usuario, filtro)
   )
+  window.scrollTo(0, 0)
 }
 
 function sairDaConta() {
+  pararNotificacoes?.()
+  pararNotificacoes = undefined
   sessionStorage.removeItem('token')
   sessionStorage.removeItem('nome')
   sessionStorage.removeItem('tipoUsuario')

@@ -310,3 +310,84 @@
   color: var(--dourado);
   font-size: 11px;
 }
+.chamado-chat-mensagens {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.chamado-chat-mensagens article {
+  max-width: 90%;
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: #eef2f6;
+  color: #172033;
+  overflow-wrap: anywhere;
+}
+
+.chamado-chat-mensagens .chamado-chat-enviada {
+  align-self: flex-end;
+  background: #e0edff;
+}
+
+.chamado-chat-recebida {
+  align-self: flex-start;
+}
+
+.chamado-chat-mensagens article p {
+  margin: 4px 0;
+  white-space: pre-wrap;
+}
+
+.chamado-finalizado {
+  margin-bottom: 16px;
+  padding: 16px;
+  border-radius: 10px;
+  background: #17432d;
+  color: #a7f3bc;
+  font-weight: bold;
+}
+
+.chamado-chat form,
+.chamado-avaliacao form:not([hidden]) {
+  display: grid;
+  gap: 8px;
+}
+
+.chamado-chat textarea,
+.chamado-avaliacao textarea,
+.chamado-avaliacao select {
+  width: 100%;
+  resize: vertical;
+  padding: 8px;
+  font: inherit;
+}
+
+.chamado-chat button,
+.chamado-avaliacao button {
+  appearance: none;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 10px;
+  background: var(--dourado);
+  color: var(--azul-escuro);
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.chamado-avaliacao button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+#formChat button:disabled {
+  opacity: 1;
+  outline: 1px dashed currentColor;
+  outline-offset: -4px;
+  cursor: default;
+}

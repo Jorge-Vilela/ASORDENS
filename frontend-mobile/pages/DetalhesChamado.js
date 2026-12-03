@@ -2,7 +2,11 @@
 import {
   listarAnexos,
   baixarAnexo,
-  listarHistorico
+  listarHistorico,
+  listarMensagens,
+  enviarMensagem,
+  consultarSituacao,
+  avaliarChamado
 } from '../src/api.js'
 
 import './styles/DetalhesChamado.css'
@@ -61,6 +65,39 @@ export function renderDetalhesChamado(chamado, onVoltar) {
 
         </article>
 
+        <div id="chamadoFinalizado" class="chamado-finalizado" role="status" hidden>Chamado Finalizado!</div>
+
+        <section id="avaliacaoChamado" class="detalhes-card chamado-avaliacao" aria-labelledby="tituloAvaliacao" hidden>
+          <h3 id="tituloAvaliacao">Avaliar atendimento</h3>
+          <form id="formAvaliacao">
+            <label for="notaAvaliacao">Nota</label>
+            <select id="notaAvaliacao">
+              <option value="1">1 de 5</option>
+              <option value="2">2 de 5</option>
+              <option value="3">3 de 5</option>
+              <option value="4">4 de 5</option>
+              <option value="5" selected>5 de 5</option>
+            </select>
+            <label for="comentarioAvaliacao">Comentário (opcional)</label>
+            <textarea id="comentarioAvaliacao" rows="3" maxlength="500"></textarea>
+            <button type="submit">Enviar avaliação</button>
+          </form>
+          <p id="avisoAvaliacao" role="status"></p>
+          <p id="avaliacaoRegistrada"></p>
+        </section>
+
+        <section class="detalhes-card chamado-chat" aria-labelledby="tituloChat">
+          <h3 id="tituloChat">Chat com o suporte</h3>
+          <div id="mensagensChat" class="chamado-chat-mensagens" role="log" aria-label="Mensagens do chamado"
+            tabindex="0"></div>
+          <p id="avisoChat" role="status">Carregando conversa…</p>
+          <form id="formChat">
+            <label for="textoChat">Sua mensagem</label>
+            <textarea id="textoChat" rows="2" maxlength="2000" required></textarea>
+            <button type="submit" disabled>Enviar mensagem</button>
+          </form>
+        </section>
+
         <article class="detalhes-card">
 
           <div class="detalhes-secao-topo">
@@ -111,7 +148,7 @@ export function renderDetalhesChamado(chamado, onVoltar) {
     EM_ATENDIMENTO: 'Em atendimento',
     AGUARDANDO_USUARIO: 'Aguardando usuário',
     RESOLVIDO: 'Resolvido',
-    FECHADO: 'Fechado'
+    FECHADO: 'Finalizado'
   }
 
   const prioridadeTexto = {
@@ -164,11 +201,6 @@ export function renderDetalhesChamado(chamado, onVoltar) {
   preencher('detalhesId', chamado.id)
 
   preencher(
-    'detalhesStatus',
-    statusTexto[chamado.status] || chamado.status
-  )
-
-  preencher(
     'detalhesPrioridade',
     prioridadeTexto[chamado.prioridade] || chamado.prioridade
   )
@@ -179,12 +211,67 @@ export function renderDetalhesChamado(chamado, onVoltar) {
   )
 
   const status = document.querySelector('#detalhesStatus')
+  const finalizado = document.querySelector('#chamadoFinalizado')
+  const avaliacao = document.querySelector('#avaliacaoChamado')
+  const formAvaliacao = document.querySelector('#formAvaliacao')
+  const avisoAvaliacao = document.querySelector('#avisoAvaliacao')
+  const avaliacaoRegistrada = document.querySelector('#avaliacaoRegistrada')
+  const notaAvaliacao = document.querySelector('#notaAvaliacao')
+  const comentarioAvaliacao = document.querySelector('#comentarioAvaliacao')
+  const enviarAvaliacao = formAvaliacao.querySelector('button')
+  let consultaSituacao = null
+  let avaliando = false
 
-  status.className = 'status-chamado'
-
-  if (statusTexto[chamado.status]) {
-    status.classList.add(chamado.status.toLowerCase())
+  function exibirSituacao(situacao) {
+    status.textContent = statusTexto[situacao.status] || situacao.status
+    status.className = `status-chamado ${situacao.status.toLowerCase()}`
+    finalizado.hidden = situacao.status !== 'FECHADO'
+    const nota = situacao.avaliacao
+    const podeAvaliar = situacao.sincronizado && situacao.status === 'RESOLVIDO' && !nota
+    avaliacao.hidden = !podeAvaliar && !nota
+    formAvaliacao.hidden = !podeAvaliar
+    avaliacaoRegistrada.textContent = nota
+      ? `Avaliação registrada: ${nota.nota} de 5${nota.comentario ? ` · ${nota.comentario}` : ''}`
+      : ''
   }
+
+  async function carregarSituacao() {
+    if (consultaSituacao || avaliando || document.hidden) return
+    const requisicao = consultarSituacao(chamado.id)
+    consultaSituacao = requisicao
+    try {
+      const situacao = await requisicao
+      if (telaAtiva && consultaSituacao === requisicao) exibirSituacao(situacao)
+    } catch {
+      // A próxima atualização tenta novamente.
+    } finally {
+      if (consultaSituacao === requisicao) consultaSituacao = null
+    }
+  }
+
+  formAvaliacao.addEventListener('submit', async (evento) => {
+    evento.preventDefault()
+    if (avaliando || formAvaliacao.hidden) return
+    avaliando = true
+    consultaSituacao = null
+    enviarAvaliacao.disabled = true
+    avisoAvaliacao.textContent = ''
+    try {
+      const situacao = await avaliarChamado(chamado.id, Number(notaAvaliacao.value), comentarioAvaliacao.value.trim())
+      if (telaAtiva) exibirSituacao(situacao)
+    } catch (erro) {
+      if (telaAtiva) {
+        avisoAvaliacao.textContent = erro.status === 409
+          ? 'A avaliação não está mais disponível.'
+          : 'Não foi possível enviar a avaliação. Tente novamente.'
+      }
+    } finally {
+      avaliando = false
+      enviarAvaliacao.disabled = false
+    }
+  })
+
+  exibirSituacao(chamado)
 
   const prioridade =
     document.querySelector('#detalhesPrioridade')
@@ -383,10 +470,90 @@ export function renderDetalhesChamado(chamado, onVoltar) {
     }
   }
 
+  const mensagensChat = document.querySelector('#mensagensChat')
+  const avisoChat = document.querySelector('#avisoChat')
+  const formChat = document.querySelector('#formChat')
+  const textoChat = document.querySelector('#textoChat')
+  const enviarChat = formChat.querySelector('button')
+  let ultimoId
+  let consultando = false
+  let enviando = false
+  let chatDisponivel = false
+
+  function atualizarBotaoChat() {
+    enviarChat.disabled = !chatDisponivel || enviando
+  }
+
+  function adicionarMensagem(mensagem) {
+    const item = document.createElement('article')
+    item.className = mensagem.solicitante ? 'chamado-chat-enviada' : 'chamado-chat-recebida'
+    const autor = document.createElement('strong')
+    autor.textContent = mensagem.solicitante ? 'Você' : mensagem.autor
+    const texto = document.createElement('p')
+    texto.textContent = mensagem.texto
+    const data = document.createElement('small')
+    data.textContent = formatarData(mensagem.enviadoEm, true)
+    item.append(autor, texto, data)
+    mensagensChat.append(item)
+    ultimoId = mensagem.id
+  }
+
+  async function carregarChat() {
+    if (consultando || enviando || document.hidden) return
+    consultando = true
+    try {
+      const mensagens = await listarMensagens(chamado.id)
+      if (!telaAtiva || enviando) return
+      const noFim = mensagensChat.scrollHeight - mensagensChat.scrollTop - mensagensChat.clientHeight < 40
+      for (const mensagem of mensagens) {
+        if (ultimoId === undefined || mensagem.id > ultimoId) adicionarMensagem(mensagem)
+      }
+      if (noFim) mensagensChat.scrollTop = mensagensChat.scrollHeight
+      chatDisponivel = true
+      avisoChat.textContent = ultimoId === undefined ? 'Nenhuma mensagem ainda.' : ''
+    } catch (erro) {
+      if (!telaAtiva || enviando) return
+      chatDisponivel = false
+      avisoChat.textContent = erro.status === 409
+        ? 'O chat ficará disponível quando o chamado chegar ao painel web.'
+        : 'Não foi possível carregar a conversa. Tentando novamente…'
+    } finally {
+      consultando = false
+      atualizarBotaoChat()
+    }
+  }
+
+  formChat.addEventListener('submit', async (evento) => {
+    evento.preventDefault()
+    const texto = textoChat.value.trim()
+    if (!chatDisponivel || enviando || !texto) return
+    enviando = true
+    textoChat.readOnly = true
+    atualizarBotaoChat()
+    try {
+      await enviarMensagem(chamado.id, texto)
+      if (telaAtiva) textoChat.value = ''
+    } catch {
+      if (telaAtiva) avisoChat.textContent = 'Não foi possível confirmar o envio. Confira a conversa antes de tentar novamente.'
+      return
+    } finally {
+      enviando = false
+      textoChat.readOnly = false
+      atualizarBotaoChat()
+    }
+    if (telaAtiva) await carregarChat()
+  })
+
+  const atualizacaoAtendimento = setInterval(() => {
+    carregarChat()
+    carregarSituacao()
+  }, 3000)
+
   // Voltar e liberar as imagens da memória
   function sairDosDetalhes() {
 
     telaAtiva = false
+    clearInterval(atualizacaoAtendimento)
 
     if (modal.open) {
       modal.close()
@@ -407,4 +574,6 @@ export function renderDetalhesChamado(chamado, onVoltar) {
 
   carregarFotos()
   carregarHistorico()
+  carregarChat()
+  carregarSituacao()
 }
