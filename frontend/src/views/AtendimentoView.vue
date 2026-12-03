@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch, nextTick } from 'vue'
+import { ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Pencil, Send, FileText } from 'lucide-vue-next'
 import StatusBadge from '../components/StatusBadge.vue'
@@ -27,12 +27,53 @@ const texto = ref('')
 const anexos = ref([])
 const enviando = ref(false)
 const listaMensagens = ref(null)
+const mensagens = ref([])
+let consulta = null
+let atualizacao
 
 async function carregar() {
   chamado.value = await chamadosService.buscar(route.params.id)
 }
-watch(() => route.params.id, carregar, { immediate: true })
+watch(() => route.params.id, async (id) => {
+  if (!id) return
+  await carregar()
+  if (route.params.id === id && ['ADMIN', 'AGENTE'].includes(usuarioAtual.perfil)) {
+    try { await chamadosService.registrarEntrada(id) } catch { /* A conversa continua disponível. */ }
+  }
+}, { immediate: true })
 watch(versao, carregar)
+watch(() => route.params.id, () => {
+  mensagens.value = []
+  consulta = null
+  carregarMensagens()
+}, { immediate: true })
+
+async function carregarMensagens() {
+  const id = route.params.id
+  if (!id || consulta || enviando.value || document.hidden) return
+  const requisicao = chamadosService.listarMensagens(id)
+  consulta = requisicao
+  try {
+    const resultado = await requisicao
+    if (consulta === requisicao && id === route.params.id) {
+      const lista = listaMensagens.value
+      const noFim = !lista || lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40
+      const temMensagemNova = resultado.at(-1)?.id !== mensagens.value.at(-1)?.id
+      mensagens.value = resultado
+      if (temMensagemNova && noFim) rolarParaFim()
+    }
+  } catch (error) {
+    // A próxima consulta tenta recuperar a conversa.
+  } finally {
+    if (consulta === requisicao) consulta = null
+  }
+}
+
+onMounted(() => { atualizacao = setInterval(carregarMensagens, 3000) })
+onUnmounted(() => {
+  clearInterval(atualizacao)
+  consulta = null
+})
 
 function rolarParaFim() {
   nextTick(() => {
@@ -43,24 +84,36 @@ function rolarParaFim() {
 async function enviar() {
   if (enviando.value || !texto.value.trim()) return
   enviando.value = true
+  const id = chamado.value.id
+  consulta = null
   try {
-  await chamadosService.enviarMensagem(chamado.value.id, {
-    texto: texto.value.trim(),
-    anexos: anexos.value,
-  })
-  texto.value = ''
-  anexos.value = []
-  atualizarListas()
-  rolarParaFim()
+    const atualizado = await chamadosService.enviarMensagem(id, {
+      texto: texto.value.trim(),
+      anexos: anexos.value,
+    })
+    if (chamado.value?.id !== id) return
+    mensagens.value = atualizado.mensagens
+    texto.value = ''
+    anexos.value = []
+    atualizarListas()
+    rolarParaFim()
   } catch (error) { erroApi.value = error.message }
   finally { enviando.value = false }
 }
 
+async function salvarStatus(status) {
+  chamado.value = await chamadosService.alterarStatus(chamado.value.id, status)
+  atualizarListas()
+}
+
 async function mudarStatus(evento) {
   try {
-  await chamadosService.alterarStatus(chamado.value.id, evento.target.value)
-  atualizarListas()
+    await salvarStatus(evento.target.value)
   } catch { evento.target.value = chamado.value.status }
+}
+
+async function finalizarChamado() {
+  try { await salvarStatus('fechado') } catch (error) { erroApi.value = error.message }
 }
 
 const ehImagem = (a) => a.tipo.startsWith('image/')
@@ -102,7 +155,7 @@ const ehImagem = (a) => a.tipo.startsWith('image/')
           </article>
 
           <article
-            v-for="m in chamado.mensagens ?? []"
+            v-for="m in mensagens"
             :key="m.id"
             class="msg"
             :class="m.autor === usuarioAtual.nome ? 'msg-agente' : 'msg-solicitante'"
@@ -159,8 +212,14 @@ const ehImagem = (a) => a.tipo.startsWith('image/')
           <div><dt>Atualizado</dt><dd>{{ formatarData(chamado.atualizadoEm) }}</dd></div>
         </dl>
         <div class="acoes-atendimento">
-          <button v-if="chamado.status === 'em_andamento' && ['ADMIN', 'AGENTE'].includes(usuarioAtual.perfil)" class="btn btn-primario" @click="finalizar">Finalizar atendimento</button>
+          <button v-if="chamado.status === 'em_andamento' && ['ADMIN', 'AGENTE'].includes(usuarioAtual.perfil)" class="btn btn-primario" @click="finalizar">Marcar como resolvido</button>
+          <button v-if="chamado.status === 'resolvido' && ['ADMIN', 'AGENTE'].includes(usuarioAtual.perfil)" class="btn btn-primario" @click="finalizarChamado">Finalizar chamado</button>
           <form v-if="chamado.status === 'resolvido' && !chamado.avaliacao" class="avaliacao" @submit.prevent="avaliar"><h4>Avaliar atendimento</h4><label>Nota<select v-model="nota"><option v-for="n in 5" :key="n" :value="n">{{ n }} de 5</option></select></label><textarea v-model="comentario" placeholder="Deixe um comentário (opcional)"></textarea><button class="btn btn-primario">Enviar avaliação</button></form>
+          <section v-if="chamado.avaliacao" class="avaliacao">
+            <h4>Avaliação registrada</h4>
+            <p>{{ chamado.avaliacao.nota }} de 5</p>
+            <p v-if="chamado.avaliacao.comentario">{{ chamado.avaliacao.comentario }}</p>
+          </section>
           <button v-if="usuarioAtual.perfil === 'ADMIN'" class="btn btn-secundario excluir" @click="confirmarExclusao = true">Excluir chamado</button>
         </div>
       </aside>

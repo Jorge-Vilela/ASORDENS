@@ -78,6 +78,13 @@ export const chamadosService = {
   async finalizar(id) { const { data } = await api.patch(`/chamados/${idApi(id)}/finalizar`); return guardar(data) },
   async avaliar(id, dados) { const { data } = await api.post(`/chamados/${idApi(id)}/avaliacao`, dados); return guardar(data) },
   async excluir(id) { await api.delete(`/chamados/${idApi(id)}`); const i = chamados.findIndex(c => c.id === id); if (i >= 0) chamados.splice(i, 1) },
+  async listarMensagens(id) {
+    const { data } = await api.get(`/chamados/${idApi(id)}/interacoes`)
+    return data
+  },
+  async registrarEntrada(id) {
+    await api.post(`/chamados/${idApi(id)}/entrada-atendente`)
+  },
   async enviarMensagem(id, { texto }) {
     const { data } = await api.post(`/chamados/${idApi(id)}/interacoes`, { texto })
     return guardar(data)
