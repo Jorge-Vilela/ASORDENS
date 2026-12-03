@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -72,6 +73,12 @@ public class ChamadoController {
         return ResponseEntity.ok(service.finalizar(id));
     }
 
+    @PostMapping("/{id}/entrada-atendente")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void registrarEntrada(@PathVariable Long id) {
+        service.registrarEntrada(id);
+    }
+
     @PostMapping("/{id}/puxar")
     public ResponseEntity<ChamadoResponseDTO> puxar(@PathVariable Long id) {
         return ResponseEntity.ok(service.puxar(id));
@@ -88,6 +95,11 @@ public class ChamadoController {
             @PathVariable Long id, @Valid @RequestBody AvaliacaoRequestDTO dto) {
         return ResponseEntity.ok(service.avaliarChamado(id, dto));
     }
+    @GetMapping("/{id}/interacoes")
+    public List<ChamadoResponseDTO.InteracaoResponseDTO> listarInteracoes(@PathVariable Long id) {
+        return service.listarMensagens(id);
+    }
+
     @PostMapping("/{id}/interacoes")
     public ResponseEntity<ChamadoResponseDTO> criarInteracao(
             @PathVariable Long id, @Valid @RequestBody InteracoesRequestDTO dto) {

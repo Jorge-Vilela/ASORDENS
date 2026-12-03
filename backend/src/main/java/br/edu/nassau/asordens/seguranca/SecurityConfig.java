@@ -42,6 +42,13 @@ public class SecurityConfig {
                     response.getWriter().write("{\"erro\":\"Sessão expirada ou inválida. Faça login novamente.\"}");
                 }))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.POST, "/api/integracoes/mobile/chamados").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/integracoes/mobile/chamados/*/mensagens").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/integracoes/mobile/chamados/*/mensagens").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/integracoes/mobile/chamados/situacoes",
+                                "/api/integracoes/mobile/chamados/*/avaliacao").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/integracoes/mobile/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/integracoes/mobile/catalogo").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
@@ -58,6 +65,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PATCH, "/api/chamados/*/status").hasAnyRole("AGENTE", "ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/chamados/*/assumir", "/api/chamados/*/finalizar").hasAnyRole("AGENTE", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/chamados/*/puxar").hasAnyRole("AGENTE", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/chamados/*/entrada-atendente").hasAnyRole("AGENTE", "ADMIN")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

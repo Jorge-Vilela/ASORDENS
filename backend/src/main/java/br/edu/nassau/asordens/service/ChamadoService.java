@@ -3,6 +3,7 @@ package br.edu.nassau.asordens.service;
 import br.edu.nassau.asordens.dto.*;
 import br.edu.nassau.asordens.model.*;
 import br.edu.nassau.asordens.repository.ChamadoRepository;
+import br.edu.nassau.asordens.repository.InteracaoChamadoRepository;
 import br.edu.nassau.asordens.repository.UsuarioRepository;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
@@ -22,8 +23,8 @@ import java.util.*;
 @RequiredArgsConstructor
 @Transactional
 public class ChamadoService {
-
     private final ChamadoRepository repository;
+    private final InteracaoChamadoRepository interacoes;
     private final CategoriaService categoriaService;
     private final EquipeService equipeService;
     private final UsuarioRepository usuarioRepository;
@@ -123,6 +124,7 @@ public class ChamadoService {
         }
         chamado.setAgente(agenteLogado);
         chamado.setStatus(StatusChamado.EM_ANDAMENTO);
+        registrarEntradaMobile(chamado, agenteLogado);
         if (chamado.getEquipe() == null && agenteLogado.getEquipe() != null) {
             chamado.setEquipe(agenteLogado.getEquipe());
         }
@@ -137,6 +139,29 @@ public class ChamadoService {
 
         return ChamadoResponseDTO.fromEntity(salvar(chamado));
     }
+    public void registrarEntrada(Long id) {
+        var atendente = getUsuarioLogado();
+        if (atendente.getPerfil() != Perfil.AGENTE && atendente.getPerfil() != Perfil.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        registrarEntradaMobile(bloquear(id), atendente);
+    }
+
+    private void registrarEntradaMobile(Chamado chamado, Usuario atendente) {
+        if (chamado.getIdMobile() == null) {
+            return;
+        }
+        var agora = OffsetDateTime.now();
+        if (atendente.getId().equals(chamado.getAtendenteNotificadoId())
+                && chamado.getEntradaAtendenteEm() != null
+                && chamado.getEntradaAtendenteEm().isAfter(agora.minusSeconds(30))) {
+            return;
+        }
+        chamado.setAtendenteNotificadoId(atendente.getId());
+        chamado.setAtendenteNotificadoNome(atendente.getNome());
+        chamado.setEntradaAtendenteEm(agora);
+    }
+
     public ChamadoResponseDTO finalizar(Long id) {
         var chamado = bloquear(id);
         var usuarioLogado = getUsuarioLogado();
@@ -171,20 +196,81 @@ public class ChamadoService {
     public ChamadoResponseDTO enviarMensagem(Long id, @Valid InteracoesRequestDTO dto) {
         var chamado = bloquear(id);
         var autor = getUsuarioLogado();
+        verificarAcessoConversa(chamado, autor);
+        chamado.getInteracoes().add(novaMensagem(chamado, autor, dto.texto()));
+        return ChamadoResponseDTO.fromEntity(salvar(chamado), true);
+    }
 
-        var interacao = InteracaoChamado.builder()
+    @Transactional(readOnly = true)
+    public List<ChamadoResponseDTO.InteracaoResponseDTO> listarMensagens(Long id) {
+        var chamado = repository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Chamado não encontrado."));
+        verificarAcessoConversa(chamado, getUsuarioLogado());
+        return interacoes.findByChamadoIdOrderByIdAsc(id).stream()
+                .map(ChamadoService::mensagem).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MensagemMobile> listarMensagensMobile(UUID id) {
+        if (!repository.existsByIdMobile(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return interacoes.findByChamadoIdMobileOrderByIdAsc(id).stream()
+                .map(ChamadoService::mensagemMobile).toList();
+    }
+
+    public MensagemMobile enviarMensagemMobile(UUID id, String texto) {
+        var chamado = repository.findByIdMobile(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var mensagem = interacoes.save(novaMensagem(chamado, chamado.getSolicitante(), texto));
+        return mensagemMobile(mensagem);
+    }
+
+    private void verificarAcessoConversa(Chamado chamado, Usuario autor) {
+        if (autor.getPerfil() == Perfil.USER && !autor.getId().equals(chamado.getSolicitante().getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+    }
+
+    private static InteracaoChamado novaMensagem(Chamado chamado, Usuario autor, String texto) {
+        return InteracaoChamado.builder()
                 .chamado(chamado)
                 .autor(autor)
-                .texto(dto.texto().trim())
+                .texto(texto.trim())
                 .enviadoEm(OffsetDateTime.now())
                 .build();
-
-        chamado.getInteracoes().add(interacao);
-        return ChamadoResponseDTO.fromEntity(salvar(chamado));
     }
+
+    private static ChamadoResponseDTO.InteracaoResponseDTO mensagem(InteracaoChamado m) {
+        return new ChamadoResponseDTO.InteracaoResponseDTO(m.getId(), m.getAutor().getNome(), m.getTexto(), m.getEnviadoEm());
+    }
+
+    private static MensagemMobile mensagemMobile(InteracaoChamado m) {
+        boolean solicitante = m.getAutor().getId().equals(m.getChamado().getSolicitante().getId());
+        return new MensagemMobile(m.getId(), m.getAutor().getNome(), m.getTexto(), m.getEnviadoEm(), solicitante);
+    }
+
+    public record MensagemMobile(Long id, String autor, String texto, OffsetDateTime enviadoEm, boolean solicitante) {}
 
     public ChamadoResponseDTO avaliarChamado(Long id, AvaliacaoRequestDTO dto) {
         var chamado = bloquear(id);
+        registrarAvaliacao(chamado, dto);
+        return ChamadoResponseDTO.fromEntity(salvar(chamado));
+    }
+
+    @Transactional(readOnly = true)
+    public List<SituacaoMobile> listarSituacoesMobile(List<UUID> ids) {
+        return repository.findByIdMobileIn(ids).stream().map(ChamadoService::situacaoMobile).toList();
+    }
+
+    public SituacaoMobile avaliarChamadoMobile(UUID id, AvaliacaoRequestDTO dto) {
+        var chamado = repository.findByIdMobile(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        registrarAvaliacao(chamado, dto);
+        return situacaoMobile(salvar(chamado));
+    }
+
+    private void registrarAvaliacao(Chamado chamado, AvaliacaoRequestDTO dto) {
         if (chamado.getStatus() != StatusChamado.RESOLVIDO && chamado.getStatus() != StatusChamado.FECHADO) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Apenas chamados resolvidos ou fechados podem ser avaliados.");
         }
@@ -200,8 +286,19 @@ public class ChamadoService {
                 .build();
 
         chamado.setAvaliacao(avaliacao);
-        return ChamadoResponseDTO.fromEntity(salvar(chamado));
     }
+
+    private static SituacaoMobile situacaoMobile(Chamado chamado) {
+        var avaliacao = chamado.getAvaliacao();
+        var entrada = chamado.getEntradaAtendenteEm() == null ? null
+                : new EntradaAtendente(chamado.getAtendenteNotificadoNome(), chamado.getEntradaAtendenteEm());
+        return new SituacaoMobile(chamado.getIdMobile(), chamado.getStatus(),
+                avaliacao == null ? null : new NotaMobile(avaliacao.getNota(), avaliacao.getComentario()), entrada);
+    }
+
+    public record SituacaoMobile(UUID id, StatusChamado status, NotaMobile avaliacao, EntradaAtendente entradaAtendente) {}
+    public record NotaMobile(Integer nota, String comentario) {}
+    public record EntradaAtendente(String nome, OffsetDateTime data) {}
 
     private List<AnexoChamado> validarEConverterAnexos(List<AnexoDTO> anexos, Chamado chamado) {
         if (anexos.size() > 10) {

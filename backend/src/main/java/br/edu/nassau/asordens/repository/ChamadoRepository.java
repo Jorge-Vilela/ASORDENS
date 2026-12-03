@@ -19,6 +19,13 @@ import java.util.Optional;
 @Repository
 public interface ChamadoRepository extends JpaRepository<Chamado, Long> {
 
+    boolean existsByIdMobile(java.util.UUID idMobile);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Chamado> findByIdMobile(java.util.UUID idMobile);
+
+    List<Chamado> findByIdMobileIn(java.util.Collection<java.util.UUID> idsMobile);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT c FROM Chamado c WHERE c.id = :id")
     Optional<Chamado> buscarParaAtualizar(@Param("id") Long id);

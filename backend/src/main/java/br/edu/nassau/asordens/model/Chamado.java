@@ -23,6 +23,15 @@ public class Chamado {
     @Column(nullable = false)
     private String titulo;
 
+    @Column(unique = true, updatable = false)
+    private java.util.UUID idMobile;
+
+    private Long atendenteNotificadoId;
+
+    private String atendenteNotificadoNome;
+
+    private OffsetDateTime entradaAtendenteEm;
+
     @Column(columnDefinition = "TEXT")
     private String descricao;
 

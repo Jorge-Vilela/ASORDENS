@@ -30,6 +30,10 @@ public record ChamadoResponseDTO(
         public record AvaliacaoResponseDTO(Long id, Integer nota, String comentario, OffsetDateTime dataAvaliacao){}
 
     public static  ChamadoResponseDTO fromEntity(Chamado chamado){
+        return fromEntity(chamado, chamado.getIdMobile() == null);
+    }
+
+    public static ChamadoResponseDTO fromEntity(Chamado chamado, boolean incluirMensagens) {
             return new ChamadoResponseDTO(
                     chamado.getId(),
                     chamado.getTitulo(),
@@ -48,7 +52,9 @@ public record ChamadoResponseDTO(
                     chamado.getCategoria().getId(),
                     chamado.getCategoria().getNome(),
                     chamado.getAnexos().stream().map(a -> new AnexoDTO(a.getId(), a.getNome(), a.getTipo(), a.getTamanho(), a.getUrl())).toList(),
-                    chamado.getInteracoes().stream().map(i -> new InteracaoResponseDTO(i.getId(), i.getAutor().getNome(), i.getTexto(), i.getEnviadoEm())).toList(),
+                    incluirMensagens ? chamado.getInteracoes().stream()
+                            .map(i -> new InteracaoResponseDTO(i.getId(), i.getAutor().getNome(), i.getTexto(), i.getEnviadoEm())).toList()
+                            : List.of(),
                     chamado.getAvaliacao() != null ? new AvaliacaoResponseDTO(chamado.getAvaliacao().getId(), chamado.getAvaliacao().getNota(), chamado.getAvaliacao().getComentario(), chamado.getAvaliacao().getDataAvaliacao()) : null
             );
     }

@@ -26,7 +26,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.url=jdbc:h2:mem:integracao;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
         "spring.datasource.driver-class-name=org.h2.Driver",
         "spring.jpa.hibernate.ddl-auto=create-drop",
-        "api.security.token.secret=chave-exclusiva-para-testes-automatizados"
+        "api.security.token.secret=chave-exclusiva-para-testes-automatizados",
+        "integracao.mobile.chave=chave-teste-integracao-mobile",
+        "integracao.mobile.conta.email=integracao-mobile@teste.com"
 })
 class IntegracaoTests {
 
@@ -37,6 +39,47 @@ class IntegracaoTests {
     private br.edu.nassau.asordens.repository.UsuarioRepository usuarioRepository;
 
     private MockMvc mockMvc;
+
+    @Test
+    void importaChamadoMobileUmaVezEExibeNaListagemWeb() throws Exception {
+        String sufixo = UUID.randomUUID().toString();
+        String email = "mobile_" + sufixo + "@teste.com";
+        String tokenAdmin = registrarELogar("Admin Mobile", "admin_" + email, "123456", "ADMIN");
+        registrarELogar("Integração Mobile", "integracao-mobile@teste.com", "123456", "USER");
+        String categoria = "Mobile_" + sufixo;
+        String titulo = "Chamado_" + sufixo;
+        String rota = "/api/integracoes/mobile/chamados";
+        String corpo = """
+                {
+                  "id": "%s", "titulo": "%s", "descricao": "Aberto no celular",
+                  "categoria": "%s", "emailSolicitante": "%s",
+                  "prioridade": "CRITICA", "status": "ABERTO",
+                  "dataCriacao": "2026-01-01T12:00:00-03:00",
+                  "dataAtualizacao": "2026-01-01T12:00:00-03:00"
+                }
+                """.formatted(UUID.randomUUID(), titulo, categoria, email);
+
+        mockMvc.perform(post(rota).contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post(rota).header("X-Integracao-Chave", "chave-teste-integracao-mobile")
+                .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isUnprocessableEntity());
+
+        criarCategoria(tokenAdmin, categoria, 4);
+        for (int tentativa = 0; tentativa < 2; tentativa++) {
+            mockMvc.perform(post(rota).header("X-Integracao-Chave", "chave-teste-integracao-mobile")
+                    .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                    .andExpect(status().isNoContent());
+        }
+
+        mockMvc.perform(get("/api/chamados").param("titulo", titulo)
+                .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].titulo").value(titulo))
+                .andExpect(jsonPath("$.content[0].prioridade").value("alta"))
+                .andExpect(jsonPath("$.content[0].solicitanteNome").value("Integração Mobile"));
+    }
 
     @Test
     void administradorExcluiUsuarioSemHistoricoEConfiguracao() throws Exception {
