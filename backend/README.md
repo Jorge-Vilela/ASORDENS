@@ -1,4 +1,4 @@
-# AS ORDENS 🛠️
+# Às Ordens — API web
 
 API REST desenvolvida em Java com Spring Boot para o gerenciamento de ordens de serviço, atendimento de chamados técnicos, equipes, categorias e relatórios gerenciais.
 
@@ -30,7 +30,7 @@ Projeto acadêmico da disciplina de **Back-End Frameworks** — Centro Universit
 
 ## 🚀 Tecnologias
 
-- **Java 17+** e **Spring Boot** (Web MVC, Data JPA, Validation, Security, Actuator)
+- **Java** e **Spring Boot** (Web MVC, Data JPA, Validation, Security, Actuator). O Docker usa JDK 21.
 - **PostgreSQL** (produção/Docker) e **H2** (testes)
 - **JWT (`jjwt`)** — autenticação stateless
 - **Springdoc OpenAPI / Swagger UI** — documentação interativa
@@ -72,7 +72,7 @@ br.edu.nassau.asordens
 | **InteracaoChamado** | Histórico de mensagens do chamado (`id`, `texto`, `enviadoEm`, `chamado`, `autor`) | `N:1` com `Chamado` e `Usuario` |
 | **AnexoChamado** | Arquivos vinculados ao chamado (`id`, `nome`, `tipo`, `tamanho`, `url`, `chamado`) | `N:1` com `Chamado` |
 | **AvaliacaoChamado** | Nota e feedback após a resolução (`id`, `nota`, `comentario`, `dataAvaliacao`, `chamado`) | `1:1` com `Chamado` |
-| **Configuracao** | Parâmetros e preferências operacionais da plataforma | — |
+| **Configuracao** | Perfil e preferências pessoais da conta | `1:1` com `Usuario` |
 
 **Enums:** `Perfil`, `StatusChamado`, `PrioridadeChamado`.
 
@@ -81,20 +81,22 @@ br.edu.nassau.asordens
 ## 📋 Pré-requisitos
 
 - [Docker](https://www.docker.com/) e [Docker Compose](https://docs.docker.com/compose/) **(recomendado)**
-- **ou** [Java 17+](https://adoptium.net/) e [PostgreSQL](https://www.postgresql.org/) instalados localmente.
+- Para executar fora do Docker, use JDK 21 e PostgreSQL.
 
 ---
 
 ## ⚙️ Variáveis de ambiente
 
-Configure as variáveis abaixo no ambiente ou em um arquivo `.env` (**não versione valores reais**):
+Para o Compose, defina as variáveis no `.env` da raiz. Para executar com o Maven Wrapper, defina-as no ambiente do terminal antes de iniciar a API.
 
 | Variável | Descrição | Exemplo |
 | :--- | :--- | :--- |
 | `SPRING_DATASOURCE_URL` | URL JDBC do PostgreSQL | `jdbc:postgresql://localhost:5432/chamados_db` |
 | `SPRING_DATASOURCE_USERNAME` | Usuário do banco | `seu_usuario` |
 | `SPRING_DATASOURCE_PASSWORD` | Senha do banco | `sua_senha` |
-| `JWT_SECRET` | Chave usada na assinatura dos tokens JWT | `sua_chave_secreta_jwt_aqui` |
+| `JWT_SECRET` | Chave usada na assinatura dos tokens JWT, com pelo menos 32 bytes | Uma chave local exclusiva |
+| `INTEGRACAO_MOBILE_CHAVE` | Chave compartilhada com a API mobile | O mesmo valor nos dois serviços |
+| `INTEGRACAO_MOBILE_CONTA_EMAIL` | Conta web usada nos chamados de usuários mobile sem vínculo | `integracao-mobile@exemplo.com` |
 
 ---
 
@@ -103,15 +105,15 @@ Configure as variáveis abaixo no ambiente ou em um arquivo `.env` (**não versi
 Na raiz do projeto (onde está o `docker-compose.yml`):
 
 ```bash
-docker-compose up -d --build
+docker compose up -d --build backend
 ```
 
-A API ficará disponível em `http://localhost:8080`.
+A API fica em `http://localhost:8080`. Esse comando inicia também o PostgreSQL. Para subir o painel web e o mobile, siga o [guia da raiz](../README.md#executar-tudo-com-docker).
 
 Para encerrar os containers:
 
 ```bash
-docker-compose down
+docker compose stop backend
 ```
 
 ---
@@ -128,10 +130,10 @@ docker-compose down
 ./mvnw spring-boot:run
 ```
 
-**Windows**
+**Windows PowerShell**
 
-```bat
-mvnw.cmd spring-boot:run
+```powershell
+.\mvnw.cmd spring-boot:run
 ```
 
 ---
@@ -146,10 +148,10 @@ Na pasta `backend/`:
 ./mvnw test
 ```
 
-**Windows**
+**Windows PowerShell**
 
-```bat
-mvnw.cmd test
+```powershell
+.\mvnw.cmd test
 ```
 
 ---
@@ -189,18 +191,21 @@ Com a aplicação em execução:
 | Método | Rota | Descrição |
 | :--- | :--- | :--- |
 | `POST` | `/api/auth/login` | Autentica o usuário e retorna o token JWT |
+| `POST` | `/api/auth/register` | Cadastra uma conta do perfil `USER` |
 | `GET` | `/actuator/health` | Status de saúde da aplicação e do banco |
 
 ### Chamados (protegidos)
 
 | Método | Rota | Descrição |
 | :--- | :--- | :--- |
-| `GET` | `/api/chamados` | Lista com paginação, ordenação e filtros (`status`, `prioridade`, `categoriaId`, `busca`) |
+| `GET` | `/api/chamados` | Lista com paginação, ordenação e filtros como `status`, `prioridade`, `categoriaId` e `titulo` |
 | `GET` | `/api/chamados/{id}` | Detalhes de um chamado |
 | `POST` | `/api/chamados` | Cria um chamado |
 | `PATCH` | `/api/chamados/{id}/assumir` | Atribui o chamado ao agente autenticado e muda o status para `EM_ANDAMENTO` |
-| `POST` | `/api/chamados/{id}/interacoes` | Adiciona uma interação/mensagem |
+| `GET`, `POST` | `/api/chamados/{id}/interacoes` | Lista ou registra mensagens na conversa |
 | `PATCH` | `/api/chamados/{id}/finalizar` | Marca o chamado como `RESOLVIDO` |
+| `PATCH` | `/api/chamados/{id}/status` | Alterar o status, incluindo `FECHADO` |
+| `POST` | `/api/chamados/{id}/entrada-atendente` | Registra a entrada do agente ou administrador para avisar o solicitante no app |
 | `POST` | `/api/chamados/{id}/avaliacao` | Registra a avaliação do atendimento |
 | `DELETE` | `/api/chamados/{id}` | Remove um chamado (**somente `ADMIN`**) |
 
@@ -208,17 +213,20 @@ Com a aplicação em execução:
 
 | Método | Rota | Descrição |
 | :--- | :--- | :--- |
-| `GET/POST/PUT/DELETE` | `/api/usuarios` | Gerenciamento de usuários |
-| `GET/POST/PUT/DELETE` | `/api/equipes` | Gerenciamento de equipes técnicas |
-| `GET/POST/PUT/DELETE` | `/api/categorias` | Gerenciamento de categorias e SLA |
+| `GET`, `POST` | `/api/usuarios`, `/api/equipes`, `/api/categorias` | Consulta e cadastro. Edição e exclusão usam a rota com `/{id}`. |
 | `GET` | `/api/relatorios/chamados` | Dados consolidados para relatórios |
-| `GET/PUT` | `/api/configuracoes` | Consulta e atualização das configurações |
+| `GET` | `/api/configuracoes` | Consulta as configurações |
+| `PUT` | `/api/me`, `/api/me/preferencias` | Atualiza o perfil e as preferências do usuário |
+
+## Integração com o mobile
+
+A API web recebe chamados em `POST /api/integracoes/mobile/chamados` e usa o UUID do mobile para evitar duplicatas. O mesmo conjunto de rotas fornece o catálogo, valida o login vinculado e compartilha mensagens, situação e avaliação. O backend mobile envia a chave no cabeçalho `X-Integracao-Chave`. Consulte o [roteiro da raiz](../README.md#integração-dos-chamados-mobile-com-o-web).
 
 ---
 
 ## 🚨 Padrão de erros
 
-Todas as falhas retornam JSON no formato:
+O tratador de exceções da aplicação usa este formato:
 
 ```json
 {
@@ -236,10 +244,11 @@ Todas as falhas retornam JSON no formato:
 | `403` | Perfil sem permissão |
 | `404` | Recurso inexistente |
 | `409` | Conflito de regra de negócio |
+| `422` | Chamado mobile sem conta solicitante ou categoria correspondente |
 | `500` | Erro interno inesperado |
 
 ---
 
-## 📄 Licença
+## Projeto acadêmico
 
 Projeto acadêmico desenvolvido para a disciplina de Back-End Frameworks — Centro Universitário Maurício de Nassau (UNINASSAU).

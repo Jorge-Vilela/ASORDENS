@@ -1,200 +1,52 @@
-🧭 Às Ordens — Sistema de Chamados
+# Às Ordens — aplicativo mobile
 
-📌 Sobre o projeto
+Aplicativo de chamados feito com HTML, CSS, JavaScript, Vite e Capacitor. Pode ser testado no navegador ou instalado em um emulador Android.
 
-O Às Ordens é um aplicativo mobile desenvolvido para facilitar a abertura, o gerenciamento e o acompanhamento de chamados internos de uma organização.
+## Preparar as APIs e a conta
 
-O sistema busca centralizar solicitações, melhorar a comunicação entre funcionários e setores responsáveis e facilitar o acompanhamento das demandas.
+Na raiz do projeto, configure a chave de integração e siga a seção [Preparar a demonstração](../README.md#preparar-a-demonstração). Suba os serviços com `docker compose up -d --build`.
 
-🚀 Funcionalidades
+Entre no app com uma conta web do perfil **Usuário**. As contas de demonstração **Administrador** e **Agente** são usadas no painel para atender os chamados. Consulte o [guia da API mobile](../backend-mobile/README.md) para o cadastro local e para a configuração de banco e JWT.
 
-Autenticação de usuários com JWT.
+## Rodar no Android Studio
 
-Identificação do perfil do usuário.
+Use Node.js com npm e o Android Studio com o SDK 36. A configuração Android declara suporte a partir do Android 7 (API 24). Para testar no emulador, crie um dispositivo com a API 36.
 
-Abertura de chamados.
+No PowerShell, a partir da raiz:
 
-Classificação por categoria e prioridade.
-
-Consulta dos chamados cadastrados.
-
-Pesquisa por título.
-
-Filtro por status.
-
-Painel com contadores dinâmicos.
-
-Encerramento de sessão.
-
-Interface responsiva voltada para dispositivos móveis.
-
-💻 Tecnologias utilizadas
-
-Front-end
-
-HTML5
-
-CSS3
-
-JavaScript
-
-Vite
-
-Capacitor
-
-Back-end
-
-Kotlin
-
-Spring Boot
-
-Spring Security
-
-Spring Data JPA
-
-Hibernate
-
-JWT
-
-Gradle
-
-Banco de dados
-
-MySQL
-
-Ferramentas de desenvolvimento
-
-Visual Studio Code
-
-Android Studio
-
-MySQL Workbench
-
-Git e GitHub
-
-🏗️ Arquitetura
-
-O aplicativo utiliza uma arquitetura cliente-servidor, na qual o front-end se comunica com o back-end por meio de uma API REST.
-
-Aplicativo Mobile
-        ↕
-     API REST
-        ↕
-   Spring Boot
-        ↕
-      MySQL
-
-📂 Estrutura do front-end
-
-as_ordens_vanilla/
-├── android/
-├── pages/
-│   ├── styles/
-│   │   ├── Login.css
-│   │   ├── HomePage.css
-│   │   ├── AbrirChamado.css
-│   │   └── VerChamados.css
-│   ├── Login.js
-│   ├── HomePage.js
-│   ├── AbrirChamado.js
-│   └── VerChamados.js
-├── public/
-│   └── assets/
-│       └── bussola.png
-├── src/
-│   ├── api.js
-│   ├── main.js
-│   └── style.css
-├── capacitor.config.json
-├── vite.config.js
-├── package.json
-├── index.html
-├── .gitignore
-└── README.md
-
-⚙️ Como executar
-
-Pré-requisitos
-
-Node.js e npm.
-
-Git.
-
-Back-end Spring Boot configurado e em execução.
-
-Banco de dados MySQL configurado.
-
-Android Studio para compilação Android.
-
-Clonar o repositório
-
-git clone https://github.com/kauanyllo22/as-ordens-appmobile.git
-cd as-ordens-appmobile
-
-Instalar as dependências
-
-npm install
-
-Executar o front-end
-
-npm run dev
-
-No Docker Compose da raiz, a API mobile está disponível na porta 8081. No navegador, o Vite encaminha `/api` para `http://127.0.0.1:8081`. Se executar o backend mobile diretamente na porta 8080, defina `MOBILE_API_PROXY_TARGET=http://127.0.0.1:8080` em `frontend-mobile/.env.local`.
-
-Para testar no celular na mesma rede Wi-Fi, defina `VITE_MOBILE_API_URL` em `frontend-mobile/.env.local` com o IP do computador que executa o Docker, por exemplo `VITE_MOBILE_API_URL=http://192.168.1.10:8081`. Depois, na pasta `frontend-mobile`, execute `npm run build` e `npx cap sync android` para aplicar o endereço ao aplicativo.
-
-📱 Compilação Android
-
+```powershell
+cd frontend-mobile
+npm ci
+$env:VITE_MOBILE_API_URL = "http://10.0.2.2:8081"
 npm run build
 npx cap sync android
 npx cap open android
+```
 
-A comunicação com a API no aplicativo Android ainda necessita de configuração específica para o ambiente de execução.
+1. No Android Studio, aguarde o Gradle Sync.
+2. Em **Tools → Device Manager**, crie ou inicie um emulador.
+3. Selecione o dispositivo e clique em **Run**.
 
-🔐 Segurança
+O endereço `10.0.2.2` faz o emulador acessar a API publicada no computador. Se `npx cap open android` falhar, abra a pasta `frontend-mobile/android` no Android Studio.
 
-Autenticação baseada em tokens JWT.
+A URL da API é aplicada durante o build. Sempre que alterar o app ou a URL, rode `npm run build` e `npx cap sync android` antes de executar no Android Studio. Em um celular físico na mesma rede Wi-Fi, use o IP do computador no lugar de `10.0.2.2`, por exemplo `http://192.168.1.10:8081`.
 
-Senhas armazenadas no back-end utilizando BCrypt.
+## Rodar no navegador
 
-Endpoints protegidos pelo Spring Security.
+Na pasta `frontend-mobile`, execute:
 
-Consulta de chamados vinculada ao usuário autenticado.
+```bash
+npm ci
+npm run dev -- --port 5174
+```
 
-Informações sensíveis mantidas fora do versionamento.
+Abra `http://localhost:5174`. Nesse modo, o Vite encaminha `/api` para `http://127.0.0.1:8081`. Para alterar o destino, defina `MOBILE_API_PROXY_TARGET` em `frontend-mobile/.env.local`. No Android, a variável usada é `VITE_MOBILE_API_URL`.
 
-📋 Status do desenvolvimento
+## Fluxo no app
 
-Tela de login.
+- Em **Abrir chamado**, selecione uma categoria do painel e, se quiser, uma equipe ativa. Após enviar o chamado e as fotos, o app abre os detalhes.
+- Em **Meus chamados**, a lista agrupa os chamados em **Em andamento**, **Aberto**, **Resolvido** e **Finalizado**, nessa ordem. Os mais recentes ficam primeiro dentro de cada grupo.
+- Nos detalhes, o chat fica disponível depois que o chamado chega ao painel. Quando um atendente entra, o solicitante recebe um aviso dentro do app enquanto ele está aberto.
+- Quando o atendente marca o chamado como resolvido no web, o app exibe a avaliação com nota de 1 a 5 e comentário opcional. Quando o web fecha o chamado, o app exibe **Chamado Finalizado!**.
 
-Tela inicial.
-
-Abertura de chamados.
-
-Consulta de chamados.
-
-Pesquisa e filtros.
-
-Integração com a API REST.
-
-Integração com o MySQL.
-
-Contadores dinâmicos.
-
-Finalização da identidade visual.
-
-Configuração da API no Android.
-
-Testes em dispositivos móveis.
-
-Geração do APK atualizado.
-
-📖 Histórico do projeto
-
-Inicialmente, o aplicativo foi desenvolvido utilizando Ionic React. Posteriormente, o front-end foi migrado para HTML, CSS e JavaScript puro, utilizando Vite e Capacitor.
-
-O histórico de desenvolvimento foi preservado através do Git.
-
-Às Ordens — Tecnologia para simplificar o gerenciamento de chamados.
-
-Projeto em desenvolvimento.
+O [roteiro integrado](../README.md#testar-o-atendimento) mostra como conferir essas ações entre o app e o painel.
