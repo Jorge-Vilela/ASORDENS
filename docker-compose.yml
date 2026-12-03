@@ -31,6 +31,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/chamados_db
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-2030}
+      INTEGRACAO_MOBILE_CHAVE: ${INTEGRACAO_MOBILE_CHAVE:-}
+      INTEGRACAO_MOBILE_CONTA_EMAIL: ${INTEGRACAO_MOBILE_CONTA_EMAIL:-}
       JWT_SECRET: ${JWT_SECRET:-chave-local-de-demonstracao-troque-antes-de-publicar}
 
   frontend:
@@ -68,6 +70,8 @@ services:
       SPRING_DATASOURCE_URL: "jdbc:mysql://mysql-mobile:3306/chamados_mobile?sslMode=DISABLED&allowPublicKeyRetrieval=true&connectionTimeZone=America/Sao_Paulo"
       DB_USERNAME: chamados_mobile
       DB_PASSWORD: ${MYSQL_MOBILE_PASSWORD:-chamados-mobile-local}
+      INTEGRACAO_MOBILE_CHAVE: ${INTEGRACAO_MOBILE_CHAVE:-}
+      INTEGRACAO_WEB_URL: http://backend:8080
       JWT_SECRET: ${MOBILE_JWT_SECRET:-chave-local-mobile-troque-antes-de-publicar}
     ports:
       - "8081:8080"
