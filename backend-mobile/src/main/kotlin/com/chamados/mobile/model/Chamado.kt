@@ -57,4 +57,9 @@ enum class StatusChamado {
     @Column(name = "data_atualizacao", nullable = false)
     val dataAtualizacao: LocalDateTime = LocalDateTime. now(),
 
+    @Column(updatable = false)
+    val exportadoEm: LocalDateTime? = null,
+
+    val equipeWebId: Long? = null,
+
 )

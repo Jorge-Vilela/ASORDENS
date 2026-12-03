@@ -35,6 +35,9 @@ class Usuario (
   val ativo: Boolean = true,
 
   @Column(name = "data_criacao", nullable = false)
-  val dataCriacao: LocalDateTime = LocalDateTime.now()
+  val dataCriacao: LocalDateTime = LocalDateTime.now(),
+
+  @Column(unique = true)
+  var usuarioWebId: Long? = null,
 
 )

@@ -35,6 +35,7 @@ class ChamadoService(
       prioridade = dados.prioridade,
       usuarioId = usuario.id,
       filialId = usuario.filialId,
+      equipeWebId = dados.equipeWebId,
     )
     val chamadoSalvo = chamadoRepository.save(chamado)
     historicoRepository.save(
@@ -93,6 +94,7 @@ class ChamadoService(
       usuarioId = chamado.usuarioId,
       filialId = chamado.filialId,
       tecnicoId = chamado.tecnicoId,
+      equipeWebId = chamado.equipeWebId,
       dataCriacao = chamado.dataCriacao,
       dataAtualizacao = java.time.LocalDateTime.now(),
     )
@@ -139,6 +141,7 @@ class ChamadoService(
         usuarioId = chamado.usuarioId,
         filialId = chamado.filialId,
         tecnicoId = chamado.tecnicoId,
+        equipeWebId = chamado.equipeWebId,
         dataCriacao = chamado.dataCriacao,
         dataAtualizacao = java.time.LocalDateTime.now(),
       )

@@ -19,4 +19,5 @@ data class ChamadoCadastroDTO(
 
   @field:NotNull(message = "A prioridade é obrigatória")
   val prioridade: Prioridade,
+  val equipeWebId: Long? = null,
 )
